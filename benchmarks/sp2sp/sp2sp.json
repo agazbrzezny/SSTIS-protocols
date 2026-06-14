@@ -1,0 +1,66 @@
+{
+  "runs": [
+
+    {
+      "name": "honest",
+      "comment": "Honest two-session run. Both A and B complete all three steps within the freshness window. Used as baseline (SAT = good run exists) and to verify that the split encoding does not introduce false positives. With suitable delay parameters (D1+D2 <= LF, D3 <= LF) this run should show SAT via a good-delivery witness.",
+      "overrides": []
+    },
+
+    {
+      "name": "stale_rnd_a_delivery",
+      "comment": "Delay-critical attack scenario 1 (SSTIS paper, Section 6). The intruder delays B's step-2 response until A's challenge RND_A has exceeded its freshness window. No active attack; pure network delay. In split-step encoding (intransit model): FAIL(rho_2) is reachable when D1+D2 > LF. The stale(RND_A) tc_extra adds c-c[RND_A#1] >= LF+1 to the step-2 tc, directing the verifier to the FAIL delivery branch. SAT = the delayed delivery is reachable (attack confirmed). Legacy TIS: SAT via generic bad state (no causal attribution to transit delay).",
+      "overrides": [
+        {
+          "sid": 1,
+          "step": 2,
+          "kind": "honest",
+          "tc_extra": "stale(RND_A)"
+        }
+      ]
+    },
+
+    {
+      "name": "stale_rnd_b_delivery",
+      "comment": "Delay-critical attack scenario 2 (SSTIS paper, Section 6). Symmetric to stale_rnd_a_delivery but targeting step 3: the intruder delays A's response until B's challenge RND_B has exceeded its freshness window. FAIL(rho_3) is reachable when D3 > LF. Legacy TIS: SAT via generic bad state (no causal attribution).",
+      "overrides": [
+        {
+          "sid": 1,
+          "step": 3,
+          "kind": "honest",
+          "tc_extra": "stale(RND_B)"
+        }
+      ]
+    },
+
+    {
+      "name": "replay_step2_sid1_to_sid2_prompt",
+      "comment": "Delay-conditional attack scenario 3 (SSTIS paper, Section 6): cross-session replay, prompt delivery. Session 1 runs honestly. The intruder intercepts B's step-2 response from session 1 (which contains RND_A#1 as a MAC input). In session 2, instead of generating a fresh step-2 response, the intruder replays the stored response from session 1. The replayed message still contains RND_A#1; A in session 2 should check RND_A#2, so authentication of A by B is broken. The tc checks c-c[RND_A#1] <= LF: if the replay happens promptly (before RND_A#1 expires), the GOOD delivery branch fires and the attack succeeds. Both SSTIS and legacy TIS return SAT. SSTIS witness: no FAIL location reached (good delivery in session 2).",
+      "overrides": [
+        {
+          "sid": 2,
+          "step": 2,
+          "kind": "replace",
+          "L": "{RND_B, K_B, RND_A#1}_PuK_A",
+          "G": "RND_B"
+        }
+      ]
+    },
+
+    {
+      "name": "replay_step2_sid1_to_sid2_stale",
+      "comment": "Delay-critical attack scenario 4 (SSTIS paper, Section 6): cross-session replay, delayed (stale) delivery. Same cross-session replay as above, but the intruder waits until RND_A#1 has exceeded its freshness window before injecting the replayed message into session 2. In SSTIS: FAIL(rho_2) is reached in session 2 because c-c[RND_A#1] > LF at the (delayed) delivery point. The replay is correctly blocked by the freshness guard. Legacy TIS: returns SAT via a zero-delay witness where RND_A#1 appears fresh (false negative -- legacy TIS cannot distinguish zero-delay delivery from positive-delay delivery). This is the key diagnostic difference demonstrated in the SSTIS paper.",
+      "overrides": [
+        {
+          "sid": 2,
+          "step": 2,
+          "kind": "replace",
+          "L": "{RND_B, K_B, RND_A#1}_PuK_A",
+          "G": "RND_B",
+          "tc_extra": "stale(RND_A)"
+        }
+      ]
+    }
+
+  ]
+}

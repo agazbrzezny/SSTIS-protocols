@@ -1,0 +1,108 @@
+u=3;
+p=4;
+s=5;
+n=16;
+# sessions k=1, interpretations expanded into per-sid runs
+protocol;
+A,B;L:A, {Ta}Kab;D=2;G=-;
+B,A;L:<Kab,succTa|Tb>;D=3;G=-;
+A,B;L:<Kab,succTb>;D=4;G=-;
+B,A;L:<Kab,KabP|NbP>;D=5;G=-;
+
+executions;
+// run r1  # honest [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;B->A;D=3;kind=honest;tc=-;G=Tb#1;L:<Kab,succTa|Tb#1>;
+sid=1;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=1;step=4;B->A;D=5;kind=honest;tc=-;G=NbP#1;L:<Kab,KabP|NbP#1>;
+
+// run r2  # replay_msg4_sid1_to_sid2_no_freshness_check [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;B->A;D=3;kind=honest;tc=-;G=Tb#1;L:<Kab,succTa|Tb#1>;
+sid=1;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=1;step=4;B->I;D=5;kind=replace;tc=-;G=NbP#1;L:<Kab,KabP#1|NbP#1>;
+
+// run r3  # replay_msg4_sid1_to_sid2_no_freshness_check [sid=2]
+sid=2;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#2;L:A, {Ta#2}Kab;
+sid=2;step=2;B->A;D=3;kind=honest;tc=-;G=Tb#2;L:<Kab,succTa|Tb#2>;
+sid=2;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=2;step=4;I->A;D=5;kind=intruder;tc=c - c[NbP#1] <= 12;G=-;L:<Kab,KabP#1|NbP#1>;
+
+// run r4  # replay_msg4_stale_NbP_should_fail [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;B->A;D=3;kind=honest;tc=-;G=Tb#1;L:<Kab,succTa|Tb#1>;
+sid=1;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=1;step=4;B->I;D=5;kind=replace;tc=-;G=NbP#1;L:<Kab,KabP#1|NbP#1>;
+
+// run r5  # replay_msg4_stale_NbP_should_fail [sid=2]
+sid=2;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#2;L:A, {Ta#2}Kab;
+sid=2;step=2;B->A;D=3;kind=honest;tc=-;G=Tb#2;L:<Kab,succTa|Tb#2>;
+sid=2;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=2;step=4;I->A;D=5;kind=intruder;tc=c - c[NbP#1] <= 12, c - c[NbP#1] >= 13;G=-;L:<Kab,KabP#1|NbP#1>;
+
+// run r6  # typeflaw_replay_msg2_as_msg4_to_A [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;B->I;D=3;kind=replace;tc=-;G=Tb#1;L:<Kab,succTa#1|Tb#1>;
+sid=1;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=1;step=4;I->A;D=5;kind=intruder;tc=c - c[Tb#1] <= 20;G=-;L:<Kab,succTa#1|Tb#1>;
+
+// run r7  # replay_msg2_sid1_to_sid2_requires_Ta_reuse [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;B->I;D=3;kind=replace;tc=-;G=Tb#1;L:<Kab,succTa#1|Tb#1>;
+sid=1;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=1;step=4;B->A;D=5;kind=honest;tc=-;G=NbP#1;L:<Kab,KabP|NbP#1>;
+
+// run r8  # replay_msg2_sid1_to_sid2_requires_Ta_reuse [sid=2]
+sid=2;step=1;A->B;D=2;kind=replace;tc=c - c[Ta#1] <= 20;G=-;L:A|<Kab,Ta#1>;
+sid=2;step=2;I->A;D=3;kind=intruder;tc=c - c[Tb#1] <= 20;G=-;L:<Kab,succTa#1|Tb#1>;
+sid=2;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=2;step=4;B->A;D=5;kind=honest;tc=-;G=NbP#2;L:<Kab,KabP|NbP#2>;
+
+// run r9  # replay_msg3_sid1_to_sid2_requires_Tb_reuse [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;B->A;D=3;kind=honest;tc=-;G=Tb#1;L:<Kab,succTa|Tb#1>;
+sid=1;step=3;A->I;D=4;kind=replace;tc=-;G=-;L:<Kab,succTb#1>;
+sid=1;step=4;B->A;D=5;kind=honest;tc=-;G=NbP#1;L:<Kab,KabP|NbP#1>;
+
+// run r10  # replay_msg3_sid1_to_sid2_requires_Tb_reuse [sid=2]
+sid=2;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#2;L:A, {Ta#2}Kab;
+sid=2;step=2;B->A;D=3;kind=replace;tc=c - c[Tb#1] <= 20;G=-;L:<Kab,succTa#2|Tb#1>;
+sid=2;step=3;I->B;D=4;kind=intruder;tc=-;G=-;L:<Kab,succTb#1>;
+sid=2;step=4;B->A;D=5;kind=honest;tc=-;G=NbP#2;L:<Kab,KabP|NbP#2>;
+
+// run r11  # mitm_capture_msg4_B_to_A [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;B->A;D=3;kind=honest;tc=-;G=Tb#1;L:<Kab,succTa|Tb#1>;
+sid=1;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=1;step=4;B->I;D=5;kind=replace;tc=-;G=NbP#1;L:<Kab,KabP#1|NbP#1>;
+
+// run r12  # compromise_Kab_forge_msg2_to_A [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;I->A;D=3;kind=intruder;tc=c - c[Tb#1] <= 20;G=-;L:<Kab,succTa#1|Tb#1>;
+sid=1;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=1;step=4;B->A;D=5;kind=honest;tc=-;G=NbP#1;L:<Kab,KabP|NbP#1>;
+
+// run r13  # compromise_Kab_forge_msg4_to_A_with_attacker_key [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;B->A;D=3;kind=honest;tc=-;G=Tb#1;L:<Kab,succTa|Tb#1>;
+sid=1;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=1;step=4;I->A;D=5;kind=intruder;tc=c - c[NbP#1] <= 12;G=-;L:<Kab,KabI#1|NbP#1>;
+
+// run r14  # stale_Ta_should_fail_in_msg2 [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;B->A;D=3;kind=replace;tc=c - c[Ta#1] >= 21;G=Tb#1;L:<Kab,succTa#1|Tb#1>;
+sid=1;step=3;A->B;D=4;kind=honest;tc=-;G=-;L:<Kab,succTb>;
+sid=1;step=4;B->A;D=5;kind=honest;tc=-;G=NbP#1;L:<Kab,KabP|NbP#1>;
+
+// run r15  # stale_Tb_should_fail_in_msg3 [sid=1]
+sid=1;step=1;A->B;D=2;kind=honest;tc=-;G=Ta#1;L:A, {Ta#1}Kab;
+sid=1;step=2;B->A;D=3;kind=honest;tc=-;G=Tb#1;L:<Kab,succTa|Tb#1>;
+sid=1;step=3;A->B;D=4;kind=replace;tc=c - c[Tb#1] >= 21;G=-;L:<Kab,succTb#1>;
+sid=1;step=4;B->A;D=5;kind=honest;tc=-;G=NbP#1;L:<Kab,KabP|NbP#1>;
+
+// run r16  # all_intruder_steps_sid1 [sid=1]
+sid=1;step=1;I->B;D=2;kind=intruder;tc=c - c[Ta#1] <= 20;G=-;L:A|<Kab,Ta#1>;
+sid=1;step=2;I->A;D=3;kind=intruder;tc=c - c[Tb#1] <= 20;G=-;L:<Kab,succTa#1|Tb#1>;
+sid=1;step=3;I->B;D=4;kind=intruder;tc=-;G=-;L:<Kab,succTb#1>;
+sid=1;step=4;I->A;D=5;kind=intruder;tc=c - c[NbP#1] <= 12;G=-;L:<Kab,KabP#1|NbP#1>;
+
